@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>Remind — medication reminders</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Remind">
+<meta name="theme-color" content="#F2F2F7">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<link rel="icon" href="data:image/png;base64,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">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app-header">
+  <div class="app-header-inner">Remind</div>
+</div>
+
+<div class="app">
+
+  <div id="view-patient" class="view active">
+    <div class="clock-wrap">
+      <div class="date-line" id="date-line"></div>
+      <div class="ring-box">
+        <svg width="260" height="260" viewBox="0 0 260 260">
+          <circle class="ring-bg" cx="130" cy="130" r="113"></circle>
+          <circle class="ring-progress" id="ring-progress" cx="130" cy="130" r="113"
+            stroke-dasharray="710" stroke-dashoffset="710"></circle>
+        </svg>
+        <div class="ring-center">
+          <div class="time-text legible" id="time-text">--:--</div>
+          <div class="ampm-text" id="ampm-text"></div>
+        </div>
+      </div>
+      <div class="color-strip" id="color-strip"></div>
+    </div>
+
+    <div id="next-dose-wrap"></div>
+  </div>
+
+  <div id="view-caregiver" class="view">
+    <h2>Add a reminder</h2>
+    <div class="form-card">
+      <div class="field">
+        <label for="input-type">Reminder type</label>
+        <select id="input-type" onchange="updateFormLabels()">
+          <option value="medication">Medication</option>
+          <option value="food">Food</option>
+          <option value="washroom">Washroom</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="input-name" id="label-name">Medication name</label>
+        <input id="input-name" type="text" placeholder="e.g. Donepezil">
+      </div>
+      <div class="field" id="field-dosage">
+        <label for="input-dosage" id="label-dosage">Dosage</label>
+        <input id="input-dosage" type="text" placeholder="e.g. 1 tablet, 10mg">
+      </div>
+      <div class="field">
+        <label for="input-time">Time</label>
+        <input id="input-time" type="time">
+      </div>
+      <button class="add-btn" onclick="addReminder()">Add reminder</button>
+    </div>
+
+    <h2>Voice</h2>
+    <div class="form-card">
+      <div class="field">
+        <label for="input-voice">Spoken voice</label>
+        <select id="input-voice"></select>
+      </div>
+      <button class="test-btn" onclick="previewVoice()">Preview this voice</button>
+      <button class="test-btn" onclick="testAlert()" style="margin-top:8px;">Test full alert (voice and sound)</button>
+    </div>
+
+    <h2>Current reminders</h2>
+    <div id="reminders-list"></div>
+  </div>
+
+  <div id="view-settings" class="view">
+    <h2>Account</h2>
+    <div class="form-card">
+      <div id="account-error" class="account-error"></div>
+
+      <div id="account-none">
+        <div class="field">
+          <label for="new-email">Email</label>
+          <input id="new-email" type="email" placeholder="you@example.com" autocomplete="username">
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label for="new-password">Password</label>
+          <input id="new-password" type="password" placeholder="Choose a password (6+ characters)" autocomplete="new-password">
+        </div>
+        <button class="add-btn" style="margin-top:16px;" onclick="createAccount()">Create account</button>
+        <button class="test-btn" style="margin-top:8px;" onclick="showLoginForm()">I already have an account</button>
+      </div>
+
+      <div id="account-login" style="display:none;">
+        <div class="field">
+          <label for="login-email">Email</label>
+          <input id="login-email" type="email" placeholder="you@example.com" autocomplete="username">
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" placeholder="Password" autocomplete="current-password">
+        </div>
+        <button class="add-btn" style="margin-top:16px;" onclick="loginAccount()">Log in</button>
+        <button class="test-btn" style="margin-top:8px;" onclick="forgotPassword()">Forgot password?</button>
+      </div>
+
+      <div id="account-loggedin" style="display:none;">
+        <div class="field" style="margin-bottom:0;">
+          <label>Logged in as</label>
+          <div class="logged-in-name" id="account-username-label">—</div>
+        </div>
+        <button class="test-btn" style="margin-top:16px;" onclick="logoutAccount()">Log out</button>
+      </div>
+    </div>
+    <p class="account-note">Signed in with your real account — reminders, theme, and voice sync to any device where you log in with the same email.</p>
+
+    <h2>Appearance</h2>
+    <div class="form-card">
+      <div class="field">
+        <label>Theme color</label>
+        <div class="swatch-row" id="swatch-row"></div>
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <label for="input-custom-color">Custom color</label>
+        <input id="input-custom-color" type="color" value="#007AFF" onchange="selectTheme(this.value)">
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="tab-bar">
+  <button id="tab-patient" class="tab-btn active" onclick="switchView('patient')">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+      <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M12 7v5l3.5 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span>Patient</span>
+  </button>
+  <button id="tab-caregiver" class="tab-btn" onclick="switchView('caregiver')">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+      <path d="M12 12c2.5 0 4.5-2 4.5-4.5S14.5 3 12 3 7.5 5 7.5 7.5 9.5 12 12 12z" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M4 21c0-4 3.5-7 8-7s8 3 8 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+    <span>Family</span>
+  </button>
+  <button id="tab-settings" class="tab-btn" onclick="switchView('settings')">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+      <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+    </svg>
+    <span>Settings</span>
+  </button>
+</div>
+
+<div class="alert-overlay" id="alert-overlay">
+  <div class="alert-card">
+    <div class="alert-eyebrow" id="alert-eyebrow">Time for medication</div>
+    <div class="alert-name legible" id="alert-name">Medication</div>
+    <div class="alert-dosage legible" id="alert-dosage">Dosage</div>
+    <button class="alert-btn taken" onclick="markTaken()">I took it</button>
+    <button class="alert-btn snooze" onclick="snoozeReminder()">Remind me in 10 minutes</button>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="script.js"></script>
+
+</body>
+</html>

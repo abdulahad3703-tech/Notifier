@@ -1,0 +1,410 @@
+@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap');
+
+  :root{
+    --bg:#F2F2F7;
+    --surface:#FFFFFF;
+    --ink:#1C1C1E;
+    --ink-soft:#8A8A8E;
+    --teal:#30B0C7;
+    --teal-dark:#1C6E7D;
+    --teal-tint:#E1F5F9;
+    --amber:#FF9500;
+    --amber-tint:#FFF1DC;
+    --coral:#FF3B30;
+    --coral-tint:#FFE5E3;
+    --sage:#34C759;
+    --sage-tint:#E3F8E9;
+    --border:#E5E5EA;
+    --blue:#007AFF;
+    --safe-top:env(safe-area-inset-top, 0px);
+    --safe-bottom:env(safe-area-inset-bottom, 0px);
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Atkinson Hyperlegible', 'Segoe UI', Roboto, sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .legible{
+    font-family:'Atkinson Hyperlegible', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  .app-header{
+    position:sticky;
+    top:0;
+    z-index:20;
+    background:rgba(242,242,247,0.92);
+    -webkit-backdrop-filter:blur(20px);
+    backdrop-filter:blur(20px);
+    border-bottom:1px solid rgba(0,0,0,0.06);
+    padding-top:var(--safe-top);
+  }
+  .app-header-inner{
+    max-width:640px;
+    margin:0 auto;
+    padding:14px 16px 12px;
+    font-size:28px;
+    font-weight:700;
+    letter-spacing:-0.3px;
+  }
+
+  .tab-bar{
+    position:fixed;
+    left:0; right:0; bottom:0;
+    display:flex;
+    background:rgba(255,255,255,0.92);
+    -webkit-backdrop-filter:blur(20px);
+    backdrop-filter:blur(20px);
+    border-top:1px solid rgba(0,0,0,0.08);
+    padding:6px 0 calc(4px + var(--safe-bottom));
+    z-index:20;
+  }
+  .tab-btn{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:2px;
+    border:none;
+    background:transparent;
+    color:#8A8A8E;
+    font-family:inherit;
+    font-size:11px;
+    font-weight:590;
+    padding:4px 0;
+    cursor:pointer;
+  }
+  .tab-btn.active{color:var(--blue);}
+
+  .app{
+    max-width:640px;
+    margin:0 auto;
+    padding:20px 16px calc(84px + var(--safe-bottom));
+  }
+
+  .view{display:none;}
+  .view.active{display:block;}
+
+  /* ---------- Patient view ---------- */
+
+  .clock-wrap{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:16px 0 8px;
+  }
+
+  .date-line{
+    font-size:18px;
+    color:var(--ink-soft);
+    margin-bottom:18px;
+    text-align:center;
+  }
+
+  .ring-box{position:relative; width:260px; height:260px;}
+  .ring-box svg{transform:rotate(-90deg);}
+  .ring-bg{fill:none; stroke:var(--border); stroke-width:14;}
+  .ring-progress{fill:none; stroke:var(--teal); stroke-width:14; stroke-linecap:round; transition:stroke-dashoffset 1s linear, stroke 0.5s;}
+
+  .color-strip{
+    width:180px;
+    height:6px;
+    border-radius:3px;
+    margin-top:16px;
+    background:var(--teal);
+    transition:background 0.5s;
+  }
+
+  .ring-center{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+  }
+  .time-text{font-size:56px; font-weight:700; letter-spacing:1px; font-variant-numeric:tabular-nums;}
+  .ampm-text{font-size:18px; color:var(--ink-soft); margin-top:-4px;}
+
+  .next-dose-card{
+    background:var(--surface);
+    border-radius:18px;
+    padding:24px;
+    margin-top:28px;
+    text-align:center;
+    box-shadow:0 1px 3px rgba(0,0,0,0.08);
+  }
+
+  .next-dose-label{
+    font-size:16px;
+    color:var(--ink-soft);
+    margin-bottom:10px;
+  }
+
+  .next-dose-name{
+    font-size:32px;
+    font-weight:700;
+    color:var(--teal-dark);
+    margin-bottom:6px;
+  }
+
+  .next-dose-time{
+    font-size:20px;
+    color:var(--ink-soft);
+  }
+
+  .empty-state{
+    text-align:center;
+    padding:40px 20px;
+    color:var(--ink-soft);
+    font-size:18px;
+  }
+
+  /* ---------- Alert overlay ---------- */
+
+  .alert-overlay{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,0.4);
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    z-index:100;
+    -webkit-backdrop-filter:blur(2px);
+  }
+  .alert-overlay.active{display:flex;}
+
+  .alert-card{
+    background:var(--surface);
+    border-radius:24px;
+    padding:40px 32px;
+    max-width:420px;
+    width:100%;
+    text-align:center;
+    border-top:8px solid var(--coral);
+    box-shadow:0 10px 40px rgba(0,0,0,0.25);
+  }
+
+  .alert-eyebrow{
+    font-size:18px;
+    color:var(--coral);
+    font-weight:700;
+    margin-bottom:14px;
+  }
+
+  .alert-name{
+    font-size:44px;
+    font-weight:700;
+    line-height:1.15;
+    margin-bottom:10px;
+  }
+
+  .alert-dosage{
+    font-size:24px;
+    color:var(--ink-soft);
+    margin-bottom:32px;
+  }
+
+  .alert-btn{
+    display:block;
+    width:100%;
+    font-family:inherit;
+    font-size:22px;
+    font-weight:700;
+    border-radius:16px;
+    border:none;
+    padding:20px;
+    margin-bottom:14px;
+    cursor:pointer;
+  }
+
+  .alert-btn.taken{background:var(--sage); color:#fff;}
+  .alert-btn.snooze{background:#E3E3E8; color:var(--ink);}
+
+  /* ---------- Caregiver view ---------- */
+
+  h2{font-size:20px; font-weight:600; margin:0 0 10px; padding-left:4px;}
+
+  .account-error{
+    color:var(--coral);
+    font-size:13px;
+    font-weight:590;
+    margin-bottom:8px;
+    min-height:16px;
+  }
+  .logged-in-name{
+    font-size:17px;
+    font-weight:600;
+    padding:11px 12px;
+    background:var(--bg);
+    border-radius:10px;
+  }
+  .account-note{
+    font-size:12px;
+    color:var(--ink-soft);
+    padding:0 4px;
+    margin:-14px 0 24px;
+    line-height:1.4;
+  }
+
+  .swatch-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+    padding-top:2px;
+  }
+  .swatch{
+    width:36px;
+    height:36px;
+    border-radius:50%;
+    border:none;
+    cursor:pointer;
+    position:relative;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,0.06);
+  }
+  .swatch.selected::after{
+    content:'';
+    position:absolute;
+    inset:-4px;
+    border-radius:50%;
+    border:2px solid var(--ink);
+  }
+  input[type="color"]{
+    -webkit-appearance:none;
+    appearance:none;
+    width:100%;
+    height:44px;
+    border:none;
+    border-radius:10px;
+    background:var(--bg);
+    padding:4px;
+    cursor:pointer;
+  }
+  input[type="color"]::-webkit-color-swatch-wrapper{padding:0;}
+  input[type="color"]::-webkit-color-swatch{border:none; border-radius:7px;}
+
+  .form-card{
+    background:var(--surface);
+    border-radius:14px;
+    padding:16px;
+    margin-bottom:24px;
+    box-shadow:0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .field{margin-bottom:16px;}
+  .field label{
+    display:block;
+    font-size:13px;
+    font-weight:590;
+    color:var(--ink-soft);
+    margin-bottom:6px;
+  }
+  .field input{
+    width:100%;
+    font-family:inherit;
+    font-size:16px;
+    padding:11px 12px;
+    border:none;
+    border-radius:10px;
+    background:var(--bg);
+    color:var(--ink);
+  }
+  .field input:focus{outline:2px solid var(--blue);}
+  .field select{
+    width:100%;
+    font-family:inherit;
+    font-size:16px;
+    padding:11px 12px;
+    border:none;
+    border-radius:10px;
+    background:var(--bg);
+    color:var(--ink);
+  }
+  .field select:focus{outline:2px solid var(--blue);}
+
+  .add-btn{
+    width:100%;
+    font-family:inherit;
+    font-size:17px;
+    font-weight:590;
+    background:var(--blue);
+    color:#fff;
+    border:none;
+    border-radius:12px;
+    padding:13px;
+    cursor:pointer;
+  }
+  .add-btn:active{opacity:0.8;}
+
+  .test-btn{
+    width:100%;
+    font-family:inherit;
+    font-size:15px;
+    font-weight:590;
+    background:var(--bg);
+    color:var(--blue);
+    border:none;
+    border-radius:12px;
+    padding:11px;
+    margin-top:10px;
+    cursor:pointer;
+  }
+  .test-btn:active{opacity:0.7;}
+
+  .reminder-item{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    background:var(--surface);
+    border-radius:14px;
+    padding:14px 16px;
+    margin-bottom:10px;
+    box-shadow:0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .reminder-info .name{font-size:17px; font-weight:600;}
+  .reminder-info .meta{font-size:14px; color:var(--ink-soft); margin-top:2px;}
+
+  .type-badge{
+    display:inline-block;
+    font-size:11px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.4px;
+    padding:2px 8px;
+    border-radius:6px;
+    margin-bottom:6px;
+  }
+  .type-badge.medication{background:var(--teal-tint); color:var(--teal-dark);}
+  .type-badge.food{background:var(--sage-tint); color:#3F5533;}
+  .type-badge.washroom{background:var(--amber-tint); color:#8A5A20;}
+
+  .reminder-actions{display:flex; gap:8px;}
+  .icon-btn{
+    border:none;
+    background:var(--bg);
+    border-radius:10px;
+    width:38px; height:38px;
+    font-size:16px;
+    cursor:pointer;
+    color:var(--ink-soft);
+  }
+  .icon-btn.delete{color:var(--coral);}
+
+  .empty-list{
+    text-align:center;
+    color:var(--ink-soft);
+    font-size:15px;
+    padding:20px;
+  }
+
+  .sr-only{
+    position:absolute; width:1px; height:1px;
+    padding:0; margin:-1px; overflow:hidden;
+    clip:rect(0,0,0,0); white-space:nowrap; border:0;
+  }
