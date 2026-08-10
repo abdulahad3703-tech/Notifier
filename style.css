@@ -403,6 +403,51 @@
     padding:20px;
   }
 
+  /* ---------- Auth gate ---------- */
+
+  .auth-gate{
+    position:fixed;
+    inset:0;
+    z-index:50;
+    background:var(--bg);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+  }
+  body.authed .auth-gate{display:none;}
+  body:not(.authed) .app,
+  body:not(.authed) .app-header,
+  body:not(.authed) .tab-bar{display:none;}
+
+  .auth-card{
+    background:var(--surface);
+    border-radius:20px;
+    padding:28px 24px;
+    max-width:400px;
+    width:100%;
+    box-shadow:0 1px 3px rgba(0,0,0,0.08);
+  }
+  .auth-logo{
+    font-size:32px;
+    font-weight:700;
+    text-align:center;
+    letter-spacing:-0.3px;
+    margin-bottom:6px;
+  }
+  .auth-sub{
+    font-size:14px;
+    color:var(--ink-soft);
+    text-align:center;
+    margin:0 0 18px;
+    line-height:1.45;
+  }
+  .gate-loading{
+    text-align:center;
+    color:var(--ink-soft);
+    padding:10px 0;
+  }
+
   .sr-only{
     position:absolute; width:1px; height:1px;
     padding:0; margin:-1px; overflow:hidden;

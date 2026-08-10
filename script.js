@@ -7,43 +7,218 @@ let beepInterval = null;
 
 const THEME_PRESETS = ['#007AFF','#30B0C7','#34C759','#FF9500','#FF3B30','#AF52DE','#FF2D55','#5856D6'];
 let themeColor = '#007AFF';
-let account = null;
-let loggedIn = false;
-
-async function storageSet(key, value){
-  try{
-    if(window.firebaseReady && firebase.auth().currentUser){
-      const uid = firebase.auth().currentUser.uid;
-      await firebase.firestore().collection('users').doc(uid)
-        .set({ [key]: value }, { merge: true });
-    }
-  }catch(e){ console.warn('Firestore save failed, using local storage', e); }
-  try{
-    if(window.storage && window.storage.set){
-      await window.storage.set(key, value, false);
-      return;
-    }
-  }catch(e){}
-  try{ localStorage.setItem('remind_' + key, value); }catch(e){}
-}
-
-async function storageGet(key){
-  try{
-    if(window.firebaseReady && firebase.auth().currentUser){
-      const uid = firebase.auth().currentUser.uid;
-      const doc = await firebase.firestore().collection('users').doc(uid).get();
-      if(doc.exists && doc.data()[key] !== undefined) return doc.data()[key];
-    }
-  }catch(e){ console.warn('Firestore read failed, using local storage', e); }
-  try{
-    if(window.storage && window.storage.get){
-      const r = await window.storage.get(key, false);
-      if(r) return r.value;
-    }
-  }catch(e){}
-  try{ return localStorage.getItem('remind_' + key); }catch(e){ return null; }
-}
 let selectedVoiceName = null;
+
+let currentUid = null;
+let dataUnsubs = [];
+let logUnsub = null;
+let logDate = null;
+
+// Offline cache so the app keeps working through network drops;
+// must be enabled before any other Firestore call.
+if (window.firebaseReady) {
+  firebase.firestore().enablePersistence({ synchronizeTabs: true }).catch(() => {});
+}
+
+function userRef(){
+  return firebase.firestore().collection('users').doc(currentUid);
+}
+
+// ---------- Auth gate ----------
+
+function showGatePanel(which){
+  document.getElementById('gate-error').textContent = '';
+  document.getElementById('gate-login').style.display = which === 'login' ? 'block' : 'none';
+  document.getElementById('gate-signup').style.display = which === 'signup' ? 'block' : 'none';
+}
+
+async function gateSignup(){
+  const email = document.getElementById('gate-signup-email').value.trim();
+  const password = document.getElementById('gate-signup-password').value;
+  const err = document.getElementById('gate-error');
+  if(!email || !password){ err.textContent = 'Enter an email and password.'; return; }
+  try{
+    await firebase.auth().createUserWithEmailAndPassword(email, password);
+    document.getElementById('gate-signup-email').value = '';
+    document.getElementById('gate-signup-password').value = '';
+  }catch(e){
+    err.textContent = e.message || 'Could not create account.';
+  }
+}
+
+async function gateLogin(){
+  const email = document.getElementById('gate-login-email').value.trim();
+  const password = document.getElementById('gate-login-password').value;
+  const err = document.getElementById('gate-error');
+  if(!email || !password){ err.textContent = 'Enter your email and password.'; return; }
+  try{
+    await firebase.auth().signInWithEmailAndPassword(email, password);
+    document.getElementById('gate-login-password').value = '';
+  }catch(e){
+    err.textContent = e.message || 'Could not log in.';
+  }
+}
+
+async function gateForgot(){
+  const email = document.getElementById('gate-login-email').value.trim();
+  const err = document.getElementById('gate-error');
+  if(!email){ err.textContent = 'Enter your email above first.'; return; }
+  try{
+    await firebase.auth().sendPasswordResetEmail(email);
+    err.textContent = 'Password reset email sent.';
+  }catch(e){
+    err.textContent = e.message || 'Could not send reset email.';
+  }
+}
+
+async function logoutAccount(){
+  try{ await firebase.auth().signOut(); }catch(e){}
+}
+
+function initAuth(){
+  if(!window.firebaseReady){
+    document.getElementById('gate-loading').textContent =
+      'Firebase is not configured — see firebase-config.js.';
+    return;
+  }
+  firebase.auth().onAuthStateChanged((user) => {
+    document.getElementById('gate-loading').style.display = 'none';
+    document.getElementById('gate-panels').style.display = 'block';
+    if(user){
+      currentUid = user.uid;
+      document.body.classList.add('authed');
+      document.getElementById('account-username-label').textContent = user.email;
+      attachData();
+    } else {
+      currentUid = null;
+      document.body.classList.remove('authed');
+      detachData();
+      resetLocalState();
+      showGatePanel('login');
+    }
+  });
+}
+
+// ---------- Firestore data ----------
+
+async function attachData(){
+  detachData();
+  const ref = userRef();
+  await migrateLocalData(ref);
+
+  dataUnsubs.push(ref.onSnapshot((doc) => {
+    const d = doc.data() || {};
+    themeColor = d.themeColor || '#007AFF';
+    applyTheme(themeColor);
+    renderSwatches();
+    if(d.voiceName){
+      selectedVoiceName = d.voiceName;
+      const select = document.getElementById('input-voice');
+      if(select && [...select.options].some(o => o.value === selectedVoiceName)){
+        select.value = selectedVoiceName;
+      }
+    }
+  }, (e) => console.warn('Settings listener error', e)));
+
+  dataUnsubs.push(ref.collection('reminders').onSnapshot((snap) => {
+    reminders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    reminders.sort((a,b) => a.time.localeCompare(b.time));
+    renderReminders();
+    renderNextDose();
+  }, (e) => console.warn('Reminders listener error', e)));
+
+  subscribeDailyLog();
+}
+
+function subscribeDailyLog(){
+  if(logUnsub){ logUnsub(); logUnsub = null; }
+  logDate = todayStr();
+  logUnsub = userRef().collection('dailyLog').doc(logDate).onSnapshot((doc) => {
+    const d = doc.data();
+    dailyLog = d
+      ? { date: logDate, taken: d.taken || [], snoozeUntil: d.snoozeUntil || {} }
+      : { date: logDate, taken: [], snoozeUntil: {} };
+    renderNextDose();
+  }, (e) => console.warn('Daily log listener error', e));
+}
+
+function detachData(){
+  dataUnsubs.forEach(u => u());
+  dataUnsubs = [];
+  if(logUnsub){ logUnsub(); logUnsub = null; }
+}
+
+function resetLocalState(){
+  reminders = [];
+  dailyLog = { date: todayStr(), taken: [], snoozeUntil: {} };
+  themeColor = '#007AFF';
+  applyTheme(themeColor);
+  renderSwatches();
+  renderReminders();
+  renderNextDose();
+}
+
+// One-time move of pre-account localStorage data into this user's Firestore doc.
+async function migrateLocalData(ref){
+  try{
+    const flag = 'remind_migrated_' + currentUid;
+    if(localStorage.getItem(flag)) return;
+    const localReminders = localStorage.getItem('remind_reminders');
+    const localTheme = localStorage.getItem('remind_theme-color');
+    const localVoice = localStorage.getItem('remind_voice-name');
+    if(localReminders){
+      const existing = await ref.collection('reminders').limit(1).get();
+      if(existing.empty){
+        const parsed = JSON.parse(localReminders);
+        const batch = firebase.firestore().batch();
+        parsed.forEach(r => {
+          batch.set(ref.collection('reminders').doc(r.id || Date.now().toString() + Math.floor(Math.random()*1e6)), {
+            type: r.type || 'medication',
+            name: r.name || '',
+            dosage: r.dosage || '',
+            time: r.time || '08:00'
+          });
+        });
+        await batch.commit();
+      }
+    }
+    const doc = await ref.get();
+    const settings = {};
+    if(localTheme && (!doc.exists || doc.data().themeColor === undefined)) settings.themeColor = localTheme;
+    if(localVoice && (!doc.exists || doc.data().voiceName === undefined)) settings.voiceName = localVoice;
+    if(Object.keys(settings).length) await ref.set(settings, { merge: true });
+    localStorage.setItem(flag, '1');
+  }catch(e){
+    console.warn('Local data migration skipped', e);
+  }
+}
+
+async function saveDailyLog(){
+  if(!currentUid) return;
+  try{
+    await userRef().collection('dailyLog').doc(dailyLog.date || todayStr()).set({
+      taken: dailyLog.taken,
+      snoozeUntil: dailyLog.snoozeUntil
+    });
+  }catch(e){ console.warn('Could not save daily log', e); }
+}
+
+async function saveVoicePref(){
+  if(!currentUid || !selectedVoiceName) return;
+  try{ await userRef().set({ voiceName: selectedVoiceName }, { merge: true }); }
+  catch(e){ console.warn('Could not save voice', e); }
+}
+
+async function selectTheme(color){
+  themeColor = color;
+  applyTheme(color);
+  renderSwatches();
+  if(!currentUid) return;
+  try{ await userRef().set({ themeColor: color }, { merge: true }); }
+  catch(e){ console.warn('Could not save theme', e); }
+}
+
+// ---------- Reminder types ----------
 
 const TYPE_META = {
   medication: {
@@ -75,6 +250,8 @@ function updateFormLabels(){
   document.getElementById('input-dosage').placeholder = meta.detailPlaceholder;
 }
 
+// ---------- Voice ----------
+
 function scoreVoice(v){
   let score = 0;
   const name = v.name.toLowerCase();
@@ -105,9 +282,22 @@ function populateVoices(){
   };
 }
 
-async function saveVoicePref(){
-  await storageSet('voice-name', selectedVoiceName);
+function getSelectedVoice(){
+  const voices = speechSynthesis.getVoices();
+  return voices.find(v => v.name === selectedVoiceName) || null;
 }
+
+function previewVoice(){
+  if(!('speechSynthesis' in window)) return;
+  const utter = new SpeechSynthesisUtterance('Hello, this is how I will remind you to take your medication.');
+  const voice = getSelectedVoice();
+  if(voice) utter.voice = voice;
+  utter.rate = 0.95;
+  utter.pitch = 1.0;
+  speechSynthesis.speak(utter);
+}
+
+// ---------- Theme ----------
 
 function applyTheme(color){
   document.documentElement.style.setProperty('--blue', color);
@@ -124,172 +314,11 @@ function renderSwatches(){
   `).join('');
 }
 
-let showingLoginForm = false;
-
-function showLoginForm(){
-  showingLoginForm = true;
-  renderAccountUI();
-}
-
-async function loadAccount(){
-  if(!window.firebaseReady){
-    loggedIn = false;
-    renderAccountUI();
-    return;
-  }
-  firebase.auth().onAuthStateChanged(async (user) => {
-    if(user){
-      account = { email: user.email };
-      loggedIn = true;
-      await loadData(); // reload reminders/theme/voice from this account's Firestore doc
-    } else {
-      account = null;
-      loggedIn = false;
-    }
-    renderAccountUI();
-  });
-}
-
-function renderAccountUI(){
-  const noAccount = document.getElementById('account-none');
-  const loginForm = document.getElementById('account-login');
-  const loggedInView = document.getElementById('account-loggedin');
-  if(!noAccount) return;
-  const err = document.getElementById('account-error');
-
-  if(!window.firebaseReady){
-    err.textContent = 'Account login needs Firebase set up first — see firebase-config.js.';
-    noAccount.style.display = 'none';
-    loginForm.style.display = 'none';
-    loggedInView.style.display = 'none';
-    return;
-  }
-
-  err.textContent = '';
-  if(loggedIn && account){
-    noAccount.style.display = 'none';
-    loginForm.style.display = 'none';
-    loggedInView.style.display = 'block';
-    document.getElementById('account-username-label').textContent = account.email;
-  } else if(showingLoginForm){
-    noAccount.style.display = 'none';
-    loginForm.style.display = 'block';
-    loggedInView.style.display = 'none';
-  } else {
-    noAccount.style.display = 'block';
-    loginForm.style.display = 'none';
-    loggedInView.style.display = 'none';
-  }
-}
-
-async function createAccount(){
-  const email = document.getElementById('new-email').value.trim();
-  const password = document.getElementById('new-password').value;
-  const err = document.getElementById('account-error');
-  if(!email || !password){ err.textContent = 'Enter an email and password.'; return; }
-  try{
-    await firebase.auth().createUserWithEmailAndPassword(email, password);
-    document.getElementById('new-email').value = '';
-    document.getElementById('new-password').value = '';
-  }catch(e){
-    err.textContent = e.message || 'Could not create account.';
-  }
-}
-
-async function loginAccount(){
-  const email = document.getElementById('login-email').value.trim();
-  const password = document.getElementById('login-password').value;
-  const err = document.getElementById('account-error');
-  try{
-    await firebase.auth().signInWithEmailAndPassword(email, password);
-    document.getElementById('login-password').value = '';
-    showingLoginForm = false;
-  }catch(e){
-    err.textContent = e.message || 'Could not log in.';
-  }
-}
-
-async function logoutAccount(){
-  try{ await firebase.auth().signOut(); }catch(e){}
-  showingLoginForm = false;
-}
-
-async function forgotPassword(){
-  const email = document.getElementById('login-email').value.trim();
-  const err = document.getElementById('account-error');
-  if(!email){ err.textContent = 'Enter your email above first.'; return; }
-  try{
-    await firebase.auth().sendPasswordResetEmail(email);
-    err.textContent = 'Password reset email sent.';
-  }catch(e){
-    err.textContent = e.message || 'Could not send reset email.';
-  }
-}
-
-async function selectTheme(color){
-  themeColor = color;
-  applyTheme(color);
-  renderSwatches();
-  await storageSet('theme-color', color);
-}
-
-function getSelectedVoice(){
-  const voices = speechSynthesis.getVoices();
-  return voices.find(v => v.name === selectedVoiceName) || null;
-}
-
-function previewVoice(){
-  if(!('speechSynthesis' in window)) return;
-  const utter = new SpeechSynthesisUtterance('Hello, this is how I will remind you to take your medication.');
-  const voice = getSelectedVoice();
-  if(voice) utter.voice = voice;
-  utter.rate = 0.95;
-  utter.pitch = 1.0;
-  speechSynthesis.speak(utter);
-}
+// ---------- Reminders ----------
 
 function todayStr(){
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-}
-
-async function loadData(){
-  try{
-    const r = await storageGet('reminders');
-    reminders = r ? JSON.parse(r) : [];
-  }catch(e){ reminders = []; }
-
-  try{
-    const l = await storageGet('daily-log');
-    dailyLog = l ? JSON.parse(l) : { date: todayStr(), taken: [], snoozeUntil: {} };
-  }catch(e){ dailyLog = { date: todayStr(), taken: [], snoozeUntil: {} }; }
-
-  if(dailyLog.date !== todayStr()){
-    dailyLog = { date: todayStr(), taken: [], snoozeUntil: {} };
-    saveDailyLog();
-  }
-
-  try{
-    selectedVoiceName = await storageGet('voice-name');
-  }catch(e){ selectedVoiceName = null; }
-
-  try{
-    const t = await storageGet('theme-color');
-    themeColor = t || '#007AFF';
-  }catch(e){ themeColor = '#007AFF'; }
-  applyTheme(themeColor);
-  renderSwatches();
-
-  renderReminders();
-  renderNextDose();
-}
-
-async function saveReminders(){
-  await storageSet('reminders', JSON.stringify(reminders));
-}
-
-async function saveDailyLog(){
-  await storageSet('daily-log', JSON.stringify(dailyLog));
 }
 
 function switchView(view){
@@ -301,27 +330,27 @@ function switchView(view){
   document.getElementById('tab-settings').classList.toggle('active', view==='settings');
 }
 
-function addReminder(){
+async function addReminder(){
   const type = document.getElementById('input-type').value;
   const name = document.getElementById('input-name').value.trim();
   const dosage = document.getElementById('input-dosage').value.trim();
   const time = document.getElementById('input-time').value;
-  if(!name || !time){ return; }
-  reminders.push({ id: Date.now().toString(), type, name, dosage, time });
-  reminders.sort((a,b)=> a.time.localeCompare(b.time));
-  saveReminders();
+  if(!name || !time || !currentUid){ return; }
+  try{
+    await userRef().collection('reminders').doc(Date.now().toString()).set({
+      type, name, dosage, time,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  }catch(e){ console.warn('Could not save reminder', e); return; }
   document.getElementById('input-name').value = '';
   document.getElementById('input-dosage').value = '';
   document.getElementById('input-time').value = '';
-  renderReminders();
-  renderNextDose();
 }
 
-function deleteReminder(id){
-  reminders = reminders.filter(r => r.id !== id);
-  saveReminders();
-  renderReminders();
-  renderNextDose();
+async function deleteReminder(id){
+  if(!currentUid) return;
+  try{ await userRef().collection('reminders').doc(id).delete(); }
+  catch(e){ console.warn('Could not delete reminder', e); }
 }
 
 function renderReminders(){
@@ -439,6 +468,7 @@ function tickClock(){
   const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
   const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   document.getElementById('date-line').textContent = days[now.getDay()] + ', ' + months[now.getMonth()] + ' ' + now.getDate();
+  if(currentUid && logDate && logDate !== todayStr()) subscribeDailyLog();
   renderNextDose();
   checkDue();
 }
@@ -544,8 +574,17 @@ function testAlert(){
   triggerAlert({ id: '__test__', type: 'medication', name: 'Test reminder', dosage: 'This is only a test' });
 }
 
-loadData();
-loadAccount();
+// Submit gate forms on Enter.
+document.addEventListener('keydown', (e) => {
+  if(e.key !== 'Enter') return;
+  if(document.getElementById('gate-login').contains(document.activeElement)) gateLogin();
+  else if(document.getElementById('gate-signup').contains(document.activeElement)) gateSignup();
+});
+
+applyTheme(themeColor);
+renderSwatches();
+resetLocalState();
+initAuth();
 tickClock();
 setInterval(tickClock, 10000);
 
