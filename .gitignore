@@ -1,0 +1,7 @@
+# Real Firebase credentials — never commit. Copy firebase-config.example.js
+# to firebase-config.js and fill in your own project's values.
+firebase-config.js
+
+# Local tooling / editor state
+.claude/
+.DS_Store

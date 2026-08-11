@@ -15,6 +15,45 @@
 </head>
 <body>
 
+<div id="auth-gate" class="auth-gate">
+  <div class="auth-card">
+    <div class="auth-logo">Remind</div>
+    <p class="auth-sub">Sign in so reminders are saved to your account and sync to every device.</p>
+    <div id="gate-error" class="account-error"></div>
+
+    <div id="gate-loading" class="gate-loading">Loading…</div>
+
+    <div id="gate-panels" style="display:none;">
+      <div id="gate-login">
+        <div class="field">
+          <label for="gate-login-email">Email</label>
+          <input id="gate-login-email" type="email" placeholder="you@example.com" autocomplete="username">
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label for="gate-login-password">Password</label>
+          <input id="gate-login-password" type="password" placeholder="Password" autocomplete="current-password">
+        </div>
+        <button class="add-btn" style="margin-top:16px;" onclick="gateLogin()">Log in</button>
+        <button class="test-btn" onclick="showGatePanel('signup')">Create an account</button>
+        <button class="test-btn" onclick="gateForgot()">Forgot password?</button>
+      </div>
+
+      <div id="gate-signup" style="display:none;">
+        <div class="field">
+          <label for="gate-signup-email">Email</label>
+          <input id="gate-signup-email" type="email" placeholder="you@example.com" autocomplete="username">
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label for="gate-signup-password">Password</label>
+          <input id="gate-signup-password" type="password" placeholder="Choose a password (6+ characters)" autocomplete="new-password">
+        </div>
+        <button class="add-btn" style="margin-top:16px;" onclick="gateSignup()">Create account</button>
+        <button class="test-btn" onclick="showGatePanel('login')">I already have an account</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="app-header">
   <div class="app-header-inner">Remind</div>
 </div>
@@ -84,43 +123,13 @@
   <div id="view-settings" class="view">
     <h2>Account</h2>
     <div class="form-card">
-      <div id="account-error" class="account-error"></div>
-
-      <div id="account-none">
-        <div class="field">
-          <label for="new-email">Email</label>
-          <input id="new-email" type="email" placeholder="you@example.com" autocomplete="username">
-        </div>
-        <div class="field" style="margin-bottom:0;">
-          <label for="new-password">Password</label>
-          <input id="new-password" type="password" placeholder="Choose a password (6+ characters)" autocomplete="new-password">
-        </div>
-        <button class="add-btn" style="margin-top:16px;" onclick="createAccount()">Create account</button>
-        <button class="test-btn" style="margin-top:8px;" onclick="showLoginForm()">I already have an account</button>
+      <div class="field" style="margin-bottom:0;">
+        <label>Logged in as</label>
+        <div class="logged-in-name" id="account-username-label">—</div>
       </div>
-
-      <div id="account-login" style="display:none;">
-        <div class="field">
-          <label for="login-email">Email</label>
-          <input id="login-email" type="email" placeholder="you@example.com" autocomplete="username">
-        </div>
-        <div class="field" style="margin-bottom:0;">
-          <label for="login-password">Password</label>
-          <input id="login-password" type="password" placeholder="Password" autocomplete="current-password">
-        </div>
-        <button class="add-btn" style="margin-top:16px;" onclick="loginAccount()">Log in</button>
-        <button class="test-btn" style="margin-top:8px;" onclick="forgotPassword()">Forgot password?</button>
-      </div>
-
-      <div id="account-loggedin" style="display:none;">
-        <div class="field" style="margin-bottom:0;">
-          <label>Logged in as</label>
-          <div class="logged-in-name" id="account-username-label">—</div>
-        </div>
-        <button class="test-btn" style="margin-top:16px;" onclick="logoutAccount()">Log out</button>
-      </div>
+      <button class="test-btn" style="margin-top:16px;" onclick="logoutAccount()">Log out</button>
     </div>
-    <p class="account-note">Signed in with your real account — reminders, theme, and voice sync to any device where you log in with the same email.</p>
+    <p class="account-note">Your reminders, theme, and voice are saved to your account and sync to any device where you log in with the same email.</p>
 
     <h2>Appearance</h2>
     <div class="form-card">
